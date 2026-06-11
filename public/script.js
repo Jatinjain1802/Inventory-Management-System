@@ -4,17 +4,21 @@ const API_URL = '/api';
 let products = [];
 let cart = [];
 let orders = [];
+let loans = [];
 let analyticsData = null;
 let salesChart = null;
 let productsChart = null;
+let categoryChart = null;
 
 // DOM Elements
 const views = {
     inventory: document.getElementById('inventory-view'),
     pos: document.getElementById('pos-view'),
     orders: document.getElementById('orders-view'),
+    loans: document.getElementById('loans-view'),
     analytics: document.getElementById('analytics-view')
 };
+
 const navLinks = document.querySelectorAll('.nav-links li');
 const inventoryTableBody = document.querySelector('#inventory-table tbody');
 const posProductsGrid = document.getElementById('pos-products');
@@ -28,6 +32,18 @@ const closeModalBtn = document.querySelector('.close-modal');
 const checkoutBtn = document.getElementById('checkout-btn');
 const posSearchInput = document.getElementById('pos-search');
 
+// Sidebar Elements
+const menuToggle = document.getElementById('menu-toggle');
+const sidebar = document.getElementById('sidebar');
+const closeSidebarBtn = document.getElementById('close-sidebar');
+
+// Loan Elements
+const loanModal = document.getElementById('loan-modal');
+const loanForm = document.getElementById('loan-form');
+const addLoanBtn = document.getElementById('add-loan-btn');
+const closeLoanModalBtn = document.getElementById('close-loan-modal');
+const loansTableBody = document.querySelector('#loans-table tbody');
+
 // Initialization
 document.addEventListener('DOMContentLoaded', () => {
     loadProducts();
@@ -36,12 +52,30 @@ document.addEventListener('DOMContentLoaded', () => {
 
 function setupEventListeners() {
     // Navigation
+
+
     navLinks.forEach(link => {
         link.addEventListener('click', () => {
             const viewName = link.dataset.view;
             switchView(viewName);
+            // Close sidebar on mobile on click
+            if (window.innerWidth <= 768) {
+                sidebar.classList.remove('open');
+            }
         });
     });
+
+    // Sidebar Toggle
+    if (menuToggle) {
+        menuToggle.addEventListener('click', () => {
+            sidebar.classList.toggle('open');
+        });
+    }
+    if (closeSidebarBtn) {
+        closeSidebarBtn.addEventListener('click', () => {
+            sidebar.classList.remove('open');
+        });
+    }
 
     // Modal
     addProductBtn.addEventListener('click', () => openModal());
@@ -60,6 +94,16 @@ function setupEventListeners() {
 
     // Checkout
     checkoutBtn.addEventListener('click', handleCheckout);
+
+    // Loan Modal
+    addLoanBtn.addEventListener('click', () => openLoanModal());
+    closeLoanModalBtn.addEventListener('click', () => closeLoanModal());
+    window.addEventListener('click', (e) => {
+        if (e.target === loanModal) closeLoanModal();
+    });
+
+    // Loan Form
+    loanForm.addEventListener('submit', handleLoanSubmit);
 }
 
 function switchView(viewName) {
@@ -85,6 +129,7 @@ function switchView(viewName) {
     if (viewName === 'inventory') loadProducts();
     if (viewName === 'pos') loadProducts();
     if (viewName === 'orders') loadOrders();
+    if (viewName === 'loans') loadLoans();
     if (viewName === 'analytics') loadAnalytics();
 }
 
@@ -122,6 +167,45 @@ async function loadAnalytics() {
         renderAnalytics();
     } catch (err) {
         console.error('Error loading analytics:', err);
+    }
+}
+
+async function loadLoans() {
+    try {
+        const res = await fetch(`${API_URL}/loans`);
+        loans = await res.json();
+        renderLoansTable();
+    } catch (err) {
+        console.error('Error loading loans:', err);
+    }
+}
+
+async function createLoan(loanData) {
+    try {
+        const res = await fetch(`${API_URL}/loans`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(loanData)
+        });
+        if (!res.ok) throw new Error('Failed to create loan');
+        loadLoans();
+        closeLoanModal();
+    } catch (err) {
+        alert(err.message);
+    }
+}
+
+async function updateLoanStatus(id, status) {
+    try {
+        const res = await fetch(`${API_URL}/loans/${id}`, {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ status })
+        });
+        if (!res.ok) throw new Error('Failed to update loan');
+        loadLoans();
+    } catch (err) {
+        alert(err.message);
     }
 }
 
@@ -188,6 +272,34 @@ function renderInventoryTable() {
     `).join('');
 }
 
+function renderLoansTable() {
+    if (!loans) return;
+    loansTableBody.innerHTML = loans.map(l => {
+        const totalDue = l.amount + (l.amount * (l.interest_rate / 100));
+        const dueDate = new Date(l.created_at);
+        dueDate.setDate(dueDate.getDate() + l.duration_days);
+
+        return `
+            <tr>
+                <td>
+                    <strong>${l.borrower_name}</strong><br>
+                    <small class="text-muted">Due: ${dueDate.toLocaleDateString()}</small>
+                </td>
+                <td>₹${l.amount.toFixed(2)}</td>
+                <td>${l.interest_rate}%</td>
+                <td>${l.duration_days} days</td>
+                <td>₹${totalDue.toFixed(2)}</td>
+                <td><span class="status-badge status-${l.status.toLowerCase()}">${l.status}</span></td>
+                <td>
+                    ${l.status === 'Active' ? `
+                        <button class="btn-success btn-sm" onclick="markLoanPaid('${l._id}')">Mark Paid</button>
+                        <button class="btn-danger btn-sm" onclick="markLoanDefault('${l._id}')">Default</button>
+                    ` : '-'}
+                </td>
+            </tr>
+        `}).join('');
+}
+
 function renderPosGrid(searchTerm = '') {
     const filtered = products.filter(p =>
         p.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
@@ -197,10 +309,10 @@ function renderPosGrid(searchTerm = '') {
     posProductsGrid.innerHTML = filtered.map(p => `
         <div class="product-card" onclick="addToCart('${p._id}')">
             <img src="${p.image_url || 'https://via.placeholder.com/100'}" alt="${p.name}">
-            <h4>${p.name}</h4>
-            <div class="price">₹${p.price.toFixed(2)}</div>
-            <div class="stock">Stock: ${p.quantity}</div>
-        </div>
+                <h4>${p.name}</h4>
+                <div class="price">₹${p.price.toFixed(2)}</div>
+                <div class="stock">Stock: ${p.quantity}</div>
+            </div>
     `).join('');
 }
 
@@ -217,10 +329,10 @@ function renderCart() {
                 <button class="qty-btn" onclick="updateCartQty('${item.product_id}', 1)">+</button>
             </div>
         </div>
-    `).join('');
+        `).join('');
 
     const total = cart.reduce((sum, item) => sum + (item.price * item.quantity), 0);
-    cartTotalElement.textContent = `₹${total.toFixed(2)}`;
+    cartTotalElement.textContent = `₹${total.toFixed(2)} `;
 }
 
 const invoiceModal = document.getElementById('invoice-modal');
@@ -244,13 +356,13 @@ function renderOrdersTable() {
                 <button class="btn-primary btn-sm" onclick="showInvoice('${o._id}')">View Invoice</button>
             </td>
         </tr>
-    `).join('');
+        `).join('');
 }
 
 // Invoice Logic
 async function showInvoice(orderId) {
     try {
-        const res = await fetch(`${API_URL}/orders/${orderId}`);
+        const res = await fetch(`${API_URL} /orders/${orderId} `);
         if (!res.ok) throw new Error('Failed to fetch order details');
         const order = await res.json();
 
@@ -258,7 +370,7 @@ async function showInvoice(orderId) {
         document.getElementById('inv-id').textContent = order._id.slice(-6).toUpperCase();
         document.getElementById('inv-customer').textContent = order.customer_name || 'Walk-in Customer';
         document.getElementById('inv-payment').textContent = order.payment_method;
-        document.getElementById('inv-total').textContent = `₹${order.total_price.toFixed(2)}`;
+        document.getElementById('inv-total').textContent = `₹${order.total_price.toFixed(2)} `;
 
         const itemsHtml = order.items.map(item => `
             <tr>
@@ -357,6 +469,36 @@ function renderAnalytics() {
         },
         options: { responsive: true, maintainAspectRatio: false }
     });
+
+    // Category Chart (Pie)
+    const categoryCtx = document.getElementById('categoryChart').getContext('2d');
+    if (categoryChart) categoryChart.destroy();
+
+    categoryChart = new Chart(categoryCtx, {
+        type: 'doughnut',
+        data: {
+            labels: analyticsData.categoryDistribution.map(c => c._id || 'Uncategorized'),
+            datasets: [{
+                data: analyticsData.categoryDistribution.map(c => c.count),
+                backgroundColor: [
+                    '#4f46e5', '#10b981', '#f59e0b', '#ef4444', '#8b5cf6', '#ec4899'
+                ]
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                legend: { position: 'bottom' }
+            }
+        }
+    });
+
+    // Loan Stats
+    if (analyticsData.loans) {
+        document.getElementById('total-loans-active').textContent = analyticsData.loans.activeCount;
+        document.getElementById('total-lent').textContent = `₹${analyticsData.loans.totalLent.toFixed(2)}`;
+    }
 }
 
 // Logic
@@ -469,3 +611,27 @@ function handleCheckout() {
 
     createOrder(orderData);
 }
+
+// Loan Logic
+function openLoanModal() {
+    loanModal.classList.remove('hidden');
+    loanForm.reset();
+}
+
+function closeLoanModal() {
+    loanModal.classList.add('hidden');
+}
+
+function handleLoanSubmit(e) {
+    e.preventDefault();
+    const data = {
+        borrower_name: document.getElementById('l-name').value,
+        amount: parseFloat(document.getElementById('l-amount').value),
+        interest_rate: parseFloat(document.getElementById('l-interest').value),
+        duration_days: parseInt(document.getElementById('l-duration').value)
+    };
+    createLoan(data);
+}
+
+window.markLoanPaid = (id) => updateLoanStatus(id, 'Paid');
+window.markLoanDefault = (id) => updateLoanStatus(id, 'Defaulted');

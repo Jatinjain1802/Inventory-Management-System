@@ -52,6 +52,16 @@ const orderSchema = new mongoose.Schema({
 });
 const Order = mongoose.model("Order", orderSchema);
 
+const loanSchema = new mongoose.Schema({
+  borrower_name: { type: String, required: true },
+  amount: { type: Number, required: true },
+  interest_rate: { type: Number, default: 0 },
+  duration_days: { type: Number, default: 30 },
+  status: { type: String, default: "Active" }, // Active, Paid, Defaulted
+  created_at: { type: Date, default: Date.now },
+});
+const Loan = mongoose.model("Loan", loanSchema);
+
 // ----------------------------------------------------
 // API Endpoints
 // ----------------------------------------------------
@@ -121,24 +131,26 @@ app.post("/api/orders", async (req, res) => {
     return res.status(400).json({ error: "No items in order" });
   }
 
-  const session = await mongoose.startSession();
-  session.startTransaction();
-
   try {
     let total_price = 0;
     const orderItems = [];
 
+    // Verify stock first
     for (const item of items) {
-      const product = await Product.findById(item.product_id).session(session);
+      const product = await Product.findById(item.product_id);
       if (!product) {
         throw new Error(`Product ${item.product_id} not found`);
       }
       if (product.quantity < item.quantity) {
         throw new Error(`Insufficient stock for ${product.name}`);
       }
+    }
 
+    // Deduct stock and prepare order items
+    for (const item of items) {
+      const product = await Product.findById(item.product_id);
       product.quantity -= item.quantity;
-      await product.save({ session });
+      await product.save();
 
       orderItems.push({
         product_id: product._id,
@@ -156,14 +168,10 @@ app.post("/api/orders", async (req, res) => {
       payment_method: payment_method || "Cash",
     });
 
-    await newOrder.save({ session });
-    await session.commitTransaction();
-    session.endSession();
+    await newOrder.save();
 
     res.status(201).json(newOrder);
   } catch (error) {
-    await session.abortTransaction();
-    session.endSession();
     console.error("Order error:", error);
     res.status(400).json({ error: error.message });
   }
@@ -230,16 +238,70 @@ app.get("/api/analytics", async (req, res) => {
       { $sort: { _id: 1 } },
     ]);
 
+    // Category Distribution for Pie Chart
+    const categoryDistribution = await Product.aggregate([
+      { $group: { _id: "$category", count: { $sum: 1 } } },
+    ]);
+
+    // Loan Analytics
+    const totalLent = await Loan.aggregate([
+      { $match: { status: "Active" } },
+      { $group: { _id: null, total: { $sum: "$amount" } } },
+    ]);
+    const activeLoansCount = await Loan.countDocuments({ status: "Active" });
+
     res.json({
       revenue: totalRevenue[0]?.total || 0,
       orders: totalOrders,
       products: totalProducts,
       topProducts,
       salesTrend: last7Days,
+      categoryDistribution,
+      loans: {
+        totalLent: totalLent[0]?.total || 0,
+        activeCount: activeLoansCount,
+      },
     });
   } catch (error) {
     console.error("Analytics Error:", error);
     res.status(500).json({ error: "Error fetching analytics" });
+  }
+});
+
+// ----------------------------------------------------
+// Loan Endpoints
+// ----------------------------------------------------
+
+// Get all loans
+app.get("/api/loans", async (req, res) => {
+  try {
+    const loans = await Loan.find().sort({ created_at: -1 });
+    res.json(loans);
+  } catch (error) {
+    res.status(500).json({ error: "Error fetching loans" });
+  }
+});
+
+// Create loan
+app.post("/api/loans", async (req, res) => {
+  try {
+    const newLoan = new Loan(req.body);
+    await newLoan.save();
+    res.status(201).json(newLoan);
+  } catch (error) {
+    res.status(400).json({ error: "Error creating loan" });
+  }
+});
+
+// Update loan status
+app.put("/api/loans/:id", async (req, res) => {
+  try {
+    const loan = await Loan.findByIdAndUpdate(req.params.id, req.body, {
+      new: true,
+    });
+    res.json(loan);
+  } catch (error) {
+    res.status(400).json({ error: "Error updating loan" });
   }
 });
 

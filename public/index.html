@@ -25,6 +25,7 @@
                 <li data-view="inventory" class="active">Inventory</li>
                 <li data-view="pos">Point of Sale</li>
                 <li data-view="orders">Order History</li>
+                <li data-view="loans">Money Lending</li>
             </ul>
         </aside>
 
@@ -106,6 +107,32 @@
                 </div>
             </div>
 
+            <!-- Loans View -->
+            <div id="loans-view" class="view hidden">
+                <div class="view-header">
+                    <h2>Money Lending</h2>
+                    <button id="add-loan-btn" class="btn-primary">New Loan</button>
+                </div>
+                <div class="table-container">
+                    <table id="loans-table">
+                        <thead>
+                            <tr>
+                                <th>Borrower</th>
+                                <th>Amount</th>
+                                <th>Interest (%)</th>
+                                <th>Duration (Days)</th>
+                                <th>Total Due</th>
+                                <th>Status</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <!-- Loans will be loaded here -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
             <!-- Analytics View -->
             <div id="analytics-view" class="view hidden">
                 <h2>Business Analytics</h2>
@@ -122,6 +149,14 @@
                         <h3>Total Products</h3>
                         <p id="total-products">0</p>
                     </div>
+                    <div class="card">
+                        <h3>Active Loans</h3>
+                        <p id="total-loans-active">0</p>
+                    </div>
+                    <div class="card">
+                        <h3>Total Lent</h3>
+                        <p id="total-lent">₹0.00</p>
+                    </div>
                 </div>
                 <div class="charts-container">
                     <div class="chart-box">
@@ -129,6 +164,9 @@
                     </div>
                     <div class="chart-box">
                         <canvas id="productsChart"></canvas>
+                    </div>
+                    <div class="chart-box">
+                        <canvas id="categoryChart"></canvas>
                     </div>
                 </div>
             </div>
@@ -167,6 +205,33 @@
                     <input type="text" id="p-image">
                 </div>
                 <button type="submit" class="btn-primary">Save Product</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Add Loan Modal -->
+    <div id="loan-modal" class="modal hidden">
+        <div class="modal-content">
+            <span class="close-modal" id="close-loan-modal">&times;</span>
+            <h3>New Loan</h3>
+            <form id="loan-form">
+                <div class="form-group">
+                    <label>Borrower Name</label>
+                    <input type="text" id="l-name" required>
+                </div>
+                <div class="form-group">
+                    <label>Amount (₹)</label>
+                    <input type="number" id="l-amount" required>
+                </div>
+                <div class="form-group">
+                    <label>Interest Rate (%)</label>
+                    <input type="number" id="l-interest" value="0">
+                </div>
+                <div class="form-group">
+                    <label>Duration (Days)</label>
+                    <input type="number" id="l-duration" value="30">
+                </div>
+                <button type="submit" class="btn-primary">Grant Loan</button>
             </form>
         </div>
     </div>
