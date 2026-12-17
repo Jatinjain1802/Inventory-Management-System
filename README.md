@@ -2,8 +2,6 @@
 
 A modern, full-stack inventory management system with Point of Sale (POS), analytics dashboard, and invoice generation capabilities. Built with Node.js, Express, MongoDB, and vanilla JavaScript.
 
-![License](https://img.shields.io/badge/license-MIT-blue.svg)
-![Node](https://img.shields.io/badge/node-%3E%3D14.0.0-brightgreen.svg)
 ![MongoDB](https://img.shields.io/badge/mongodb-%3E%3D4.0-green.svg)
 
 ## ✨ Features
@@ -40,16 +38,16 @@ A modern, full-stack inventory management system with Point of Sale (POS), analy
 ## 🚀 Quick Start
 
 ### Prerequisites
-- Node.js (v14 or higher)
-- MongoDB (v4.0 or higher)
+- Node.js 18+ (use a currently supported release)
+- MongoDB compatible with Mongoose 8
 - npm or yarn
 
 ### Installation
 
 1. **Clone the repository**
    ```bash
-   git clone https://github.com/yourusername/inventory-management-system.git
-   cd inventory-management-system
+   git clone https://github.com/Jatinjain1802/Inventory-Management-System.git
+   cd Inventory-Management-System
    ```
 
 2. **Install dependencies**
@@ -61,7 +59,7 @@ A modern, full-stack inventory management system with Point of Sale (POS), analy
    
    Create a `.env` file in the root directory:
    ```env
-   MONGODB_URI=mongodb://localhost:27017/inventory_db
+   MONGO_URI=mongodb://localhost:27017/inventory_db
    PORT=3000
    ```
 
@@ -76,7 +74,7 @@ A modern, full-stack inventory management system with Point of Sale (POS), analy
 
 5. **Run the application**
    ```bash
-   npm start
+   node server.js
    ```
 
 6. **Open in browser**
@@ -153,7 +151,7 @@ inventory-management-system/
 
 ### Environment Variables
 ```env
-MONGODB_URI=mongodb://localhost:27017/inventory_db  # MongoDB connection string
+MONGO_URI=mongodb://localhost:27017/inventory_db  # MongoDB connection string
 PORT=3000                                           # Server port
 ```
 
@@ -230,3 +228,8 @@ This project is licensed under the MIT License - see the LICENSE file for detail
 ---
 
 ⭐ Star this repo if you find it helpful!
+
+
+## Implementation notes
+
+The current manifest uses Express 5 and Mongoose 8. The server also defines a loan data model. Startup uses `node server.js` because the manifest does not define a start script. No standalone license file was found in the root; verify licensing before redistribution. Runtime testing was not performed during this documentation review.
