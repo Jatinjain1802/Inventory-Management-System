@@ -1,235 +1,118 @@
-# 🛒 Inventory Management System
+# Inventory Management System
 
-A modern, full-stack inventory management system with Point of Sale (POS), analytics dashboard, and invoice generation capabilities. Built with Node.js, Express, MongoDB, and vanilla JavaScript.
+A browser-based inventory and shop-management application with product catalog management, a point-of-sale workflow, order history, printable invoices, sales analytics, and a simple loan register.
 
-![MongoDB](https://img.shields.io/badge/mongodb-%3E%3D4.0-green.svg)
+## Features
 
-## ✨ Features
+- **Inventory:** create, view, edit and delete products; track SKU, price, quantity, category, brand and image URL.
+- **Point of sale:** search products, build a cart, check stock and submit a cash order. The server calculates totals from stored product prices and deducts stock.
+- **Orders and invoices:** browse saved orders, retrieve an individual order and print an invoice.
+- **Analytics:** view revenue, order and product totals, top-selling products, a seven-day sales trend, category distribution and active-loan totals.
+- **Loan register:** create loans, list loans and update loan records/status.
+- **Responsive interface:** plain HTML, CSS and JavaScript with a mobile navigation layout.
 
-### 📦 Inventory Management
-- **CRUD Operations**: Add, edit, delete, and view products
-- **Product Details**: Track SKU, price, quantity, category, and images
-- **Real-time Updates**: Instant inventory updates across the system
+## Technology
 
-### 💰 Point of Sale (POS)
-- **Product Search**: Quick search functionality
-- **Shopping Cart**: Add/remove items with quantity controls
-- **Real-time Calculations**: Automatic total calculation
-- **Customer Checkout**: Capture customer details and payment method
+- Node.js and Express 5
+- MongoDB with Mongoose 8
+- Vanilla HTML, CSS and JavaScript
+- Chart.js (loaded by the browser UI)
+- dotenv for environment configuration
 
-### 📊 Analytics Dashboard
-- **Revenue Tracking**: Total revenue visualization
-- **Order Statistics**: Track total orders and products
-- **Charts**: Interactive sales and product distribution charts (Chart.js)
-- **Real-time Data**: Live analytics updates
+The repository does not include a frontend framework or a build step.
 
-### 🧾 Invoice Generation
-- **Professional Layout**: Clean, print-ready invoice design
-- **Customer Details**: Complete order and customer information
-- **Print Support**: Optimized print styles
-- **Order History**: Generate invoices for past orders
+## Requirements
 
-### 📱 Responsive Design
-- **Mobile-First**: Optimized for all screen sizes
-- **Hamburger Menu**: Collapsible sidebar for mobile
-- **Touch-Friendly**: Large tap targets and smooth interactions
-- **Modern UI**: Gradients, shadows, and smooth animations
+- Node.js (use a currently supported release)
+- npm
+- A reachable MongoDB instance
 
-## 🚀 Quick Start
+## Run locally
 
-### Prerequisites
-- Node.js 18+ (use a currently supported release)
-- MongoDB compatible with Mongoose 8
-- npm or yarn
+1. Clone the repository and enter its directory:
 
-### Installation
-
-1. **Clone the repository**
    ```bash
    git clone https://github.com/Jatinjain1802/Inventory-Management-System.git
    cd Inventory-Management-System
    ```
 
-2. **Install dependencies**
+2. Install the dependencies:
+
    ```bash
    npm install
    ```
 
-3. **Set up environment variables**
-   
-   Create a `.env` file in the root directory:
+3. Create a root-level `.env` file:
+
    ```env
-   MONGO_URI=mongodb://localhost:27017/inventory_db
+   MONGO_URI=mongodb://127.0.0.1:27017/inventory_db
    PORT=3000
    ```
 
-4. **Start MongoDB**
-   ```bash
-   # Windows
-   net start MongoDB
-   
-   # macOS/Linux
-   sudo systemctl start mongod
-   ```
+   Set `MONGO_URI` to the connection string for your own MongoDB deployment. Do not commit real credentials.
 
-5. **Run the application**
+4. Start the server:
+
    ```bash
    node server.js
    ```
 
-6. **Open in browser**
-   ```
-   http://localhost:3000
-   ```
+5. Open [http://localhost:3000](http://localhost:3000).
 
-## 📁 Project Structure
+The server connects to MongoDB when it starts and serves the static application from `public/`. The package manifest defines no `start` or build script; the command above is the verified launch command.
+
+## Project layout
 
 ```
-inventory-management-system/
-├── public/                 # Frontend files
-│   ├── index.html         # Main HTML file
-│   ├── style.css          # Styles and responsive design
-│   └── script.js          # Client-side JavaScript
-├── server.js              # Express server and API routes
-├── package.json           # Dependencies and scripts
-├── .env                   # Environment variables (not in repo)
-└── README.md             # This file
+.
+├── public/
+│   ├── index.html    # Inventory, POS, orders, loans and analytics views
+│   ├── script.js     # Browser-side API calls and interface behavior
+│   └── style.css     # Layout, responsive styles and invoice print styles
+├── server.js         # Express server, Mongoose models and API routes
+├── package.json      # Runtime dependencies
+└── README.md
 ```
 
-## 🛠️ Tech Stack
+## HTTP API
 
-### Backend
-- **Node.js**: JavaScript runtime
-- **Express.js**: Web framework
-- **MongoDB**: NoSQL database
-- **Mongoose**: MongoDB ODM
-- **dotenv**: Environment variable management
+All endpoints are served by the same Express application.
 
-### Frontend
-- **HTML5**: Semantic markup
-- **CSS3**: Modern styling with CSS Grid and Flexbox
-- **Vanilla JavaScript**: No frameworks, pure JS
-- **Chart.js**: Data visualization library
+| Method | Endpoint | Purpose |
+|---|---|---|
+| GET | `/api/products` | List products |
+| GET | `/api/products/:id` | Retrieve one product |
+| POST | `/api/products` | Create a product |
+| PUT | `/api/products/:id` | Update a product |
+| DELETE | `/api/products/:id` | Delete a product |
+| GET | `/api/orders` | List orders |
+| GET | `/api/orders/:id` | Retrieve one order |
+| POST | `/api/orders` | Create an order and deduct stock |
+| GET | `/api/analytics` | Retrieve sales, product and loan aggregates |
+| GET | `/api/loans` | List loans |
+| POST | `/api/loans` | Create a loan |
+| PUT | `/api/loans/:id` | Update a loan |
 
-## 📡 API Endpoints
+Order creation expects an `items` array containing `product_id` and `quantity`; optional fields include `customer_name` and `payment_method`. The current browser checkout defaults the payment method to cash.
 
-### Products
-- `GET /api/products` - Get all products
-- `POST /api/products` - Create new product
-- `PUT /api/products/:id` - Update product
-- `DELETE /api/products/:id` - Delete product
+## Data model overview
 
-### Orders
-- `GET /api/orders` - Get all orders
-- `POST /api/orders` - Create new order
-- `GET /api/orders/:id` - Get single order
+- **Product:** name, required unique SKU, price, description, image URL, quantity, category and brand.
+- **Order:** customer name, line items, total price, status, payment method and creation date.
+- **Loan:** borrower name, amount, interest rate, duration, status and creation date.
 
-### Analytics
-- `GET /api/analytics` - Get business analytics
+## Important implementation and security notes
 
-## 🎨 Design Features
+- The application currently has no authentication or authorization middleware. Do not expose it to an untrusted network or use it for sensitive business data without adding appropriate access controls.
+- The order handler checks stock and then updates products in separate database operations; it does not use a MongoDB transaction. Concurrent checkouts may therefore require stronger consistency controls before production use.
+- Product and loan write routes accept request-body fields directly. Validate and authorize inputs before production deployment.
+- Configure MongoDB access and network rules securely, keep `.env` out of version control, and use HTTPS behind an appropriately configured deployment proxy.
+- The analytics endpoint includes loan aggregates as well as sales metrics.
 
-### Visual Enhancements
-- **Gradient Buttons**: Modern gradient backgrounds
-- **Smooth Animations**: Fade-in, slide, and hover effects
-- **Shadow System**: Layered shadows (sm, md, lg)
-- **Typography**: Optimized font weights and spacing
+## Scripts and testing
 
-### Mobile Experience
-- **Overlay Backdrop**: Dark overlay when sidebar opens
-- **Smooth Transitions**: 300ms ease-in-out animations
-- **Auto-Close**: Sidebar closes on navigation
-- **Touch-Friendly**: Larger buttons and spacing
+The current `package.json` defines only a placeholder `test` script that exits with an error. There are no declared `start`, build, lint or automated test scripts. Run the application with `node server.js`; validate changes with a test suite before relying on the system.
 
-## 📱 Responsive Breakpoints
+## License
 
-- **Desktop**: > 768px (Full sidebar, multi-column layout)
-- **Tablet**: ≤ 768px (Hamburger menu, stacked layout)
-- **Mobile**: ≤ 480px (2-column grid, compact spacing)
-
-## 🔧 Configuration
-
-### Environment Variables
-```env
-MONGO_URI=mongodb://localhost:27017/inventory_db  # MongoDB connection string
-PORT=3000                                           # Server port
-```
-
-### Database Schema
-
-**Product Schema**
-```javascript
-{
-  name: String,
-  sku: String,
-  price: Number,
-  quantity: Number,
-  category: String,
-  image: String
-}
-```
-
-**Order Schema**
-```javascript
-{
-  items: [{ product, quantity, price }],
-  total: Number,
-  customer: String,
-  paymentMethod: String,
-  date: Date
-}
-```
-
-## 🧪 Testing
-
-1. **Add Products**: Navigate to Inventory → Add Product
-2. **Process Sale**: Go to POS → Add items → Checkout
-3. **View Analytics**: Check Analytics tab for charts
-4. **Generate Invoice**: Orders → View Invoice
-
-## 🤝 Contributing
-
-Contributions are welcome! Please follow these steps:
-
-1. Fork the repository
-2. Create a feature branch (`git checkout -b feature/AmazingFeature`)
-3. Commit your changes (`git commit -m 'Add some AmazingFeature'`)
-4. Push to the branch (`git push origin feature/AmazingFeature`)
-5. Open a Pull Request
-
-## 📝 License
-
-This project is licensed under the MIT License - see the LICENSE file for details.
-
-## 👤 Author
-
-**Your Name**
-- GitHub: [@Jatinjain1802](https://github.com/Jatinjain1802)
-- Email: jjain0740@gmail.com
-
-## 🙏 Acknowledgments
-
-- Chart.js for beautiful charts
-- MongoDB for flexible database
-- Express.js for robust backend
-- Inter font family for clean typography
-
-## 📸 Screenshots
-
-### Desktop View
-![Desktop Dashboard](screenshots/desktop-dashboard.png)
-
-### Mobile View
-![Mobile POS](screenshots/mobile-pos.png)
-
-### Analytics
-![Analytics Dashboard](screenshots/analytics.png)
-
----
-
-⭐ Star this repo if you find it helpful!
-
-
-## Implementation notes
-
-The current manifest uses Express 5 and Mongoose 8. The server also defines a loan data model. Startup uses `node server.js` because the manifest does not define a start script. No standalone license file was found in the root; verify licensing before redistribution. Runtime testing was not performed during this documentation review.
+The package manifest declares `ISC`, while the earlier README referred to an MIT license. No root-level license file was verified during this review. Check the repository's intended license before redistribution; this README does not make a new licensing grant.
